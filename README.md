@@ -16,7 +16,7 @@
   </p>
 </div>
 
-## Contexto Académico y Origen
+## Contexto Académico
 
 Proyecto desarrollado para la asignatura **Servicios Móviles** del **Grado en Ingeniería Telemática** (Escuela Politécnica Superior de Linares, Universidad de Jaén) por **Vitor Samuel Miranda de Souza**.
 
@@ -39,7 +39,7 @@ Antes de la implementación en Android Studio, se diseñó el flujo completo de 
 </div>
 
 
-## Entorno de Pruebas y Alcance
+## Pruebas y Alcance
 
 Para validar el sistema cumpliendo con las especificaciones de la asignatura, se han establecido las siguientes premisas técnicas:
 
