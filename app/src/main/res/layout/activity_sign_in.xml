@@ -1,10 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F3F5EF"
+    android:fillViewport="true"
     tools:context=".SignInActivity">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <!-- Cabecera oscura (misma estética que WelcomeActivity, sin bordes redondeados) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#191E1B"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/perfilBadgeTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#D4EC78"
+                android:fontFamily="@font/inter_semibold"
+                android:paddingLeft="10dp"
+                android:paddingTop="4dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="4dp"
+                android:text="PERFIL: PACIENTE"
+                android:textColor="#191E1B"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/inter_regular"
+                android:text="Crea tu cuenta."
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/inter_regular"
+                android:text="Regístrate para comenzar el seguimiento."
+                android:textColor="#A8A8A8"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- Campo 1: Nombre (para guardar en Cloud Firestore -> users/{uid}) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/inter_semibold"
+            android:text="Nombre completo"
+            android:textColor="#191E1B"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/nombreEditText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:autofillHints="name"
+            android:background="#FFFFFF"
+            android:fontFamily="@font/inter_regular"
+            android:hint="Ej. Vitor Samuel"
+            android:inputType="textPersonName"
+            android:padding="14dp"
+            android:textColor="#191E1B"
+            android:textSize="15sp" />
+
+        <!-- Campo 2: Correo electrónico (Firebase Auth) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/inter_semibold"
+            android:text="Correo electrónico"
+            android:textColor="#191E1B"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/emailEditText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:autofillHints="emailAddress"
+            android:background="#FFFFFF"
+            android:fontFamily="@font/inter_regular"
+            android:hint="tu@correo.com"
+            android:inputType="textEmailAddress"
+            android:padding="14dp"
+            android:textColor="#191E1B"
+            android:textSize="15sp" />
+
+        <!-- Campo 3: Contraseña (mínimo 6 caracteres según Sesión 5) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/inter_semibold"
+            android:text="Contraseña"
+            android:textColor="#191E1B"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/passwordEditText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:autofillHints="password"
+            android:background="#FFFFFF"
+            android:fontFamily="@font/inter_regular"
+            android:hint="Mínimo 6 caracteres"
+            android:inputType="textPassword"
+            android:padding="14dp"
+            android:textColor="#191E1B"
+            android:textSize="15sp" />
+
+        <!-- Campo 4: Confirmar contraseña (Ejercicio propuesto Sesión 5) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/inter_semibold"
+            android:text="Confirmar contraseña"
+            android:textColor="#191E1B"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/confirmPasswordEditText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:autofillHints="password"
+            android:background="#FFFFFF"
+            android:fontFamily="@font/inter_regular"
+            android:hint="Repite tu contraseña"
+            android:inputType="textPassword"
+            android:padding="14dp"
+            android:textColor="#191E1B"
+            android:textSize="15sp" />
+
+        <!-- Botón principal de registro -->
+        <Button
+            android:id="@+id/registrarButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="#D4EC78"
+            android:fontFamily="@font/inter_semibold"
+            android:padding="14dp"
+            android:text="Crear cuenta"
+            android:textColor="#191E1B"
+            android:textSize="16sp" />
+
+        <!-- Botón secundario para volver al Login -->
+        <Button
+            android:id="@+id/irLoginButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="#FFFFFF"
+            android:fontFamily="@font/inter_regular"
+            android:padding="12dp"
+            android:text="Ya tengo cuenta · Iniciar sesión"
+            android:textColor="#191E1B"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+</ScrollView>

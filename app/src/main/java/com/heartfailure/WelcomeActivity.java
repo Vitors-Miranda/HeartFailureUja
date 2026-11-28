@@ -1,6 +1,8 @@
 package com.heartfailure;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.widget.LinearLayout;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -13,12 +15,18 @@ public class WelcomeActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_welcome);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+
+        LinearLayout opcionPaciente = findViewById(R.id.opcionPacienteLayout);
+        LinearLayout opcionMedico = findViewById(R.id.opcionMedicoLayout);
+
+        opcionPaciente.setOnClickListener(view -> abrirRegistro("paciente"));
+        opcionMedico.setOnClickListener(view -> abrirRegistro("medico"));
+    }
+
+    private void abrirRegistro(String rolSeleccionado) {
+        Intent intent = new Intent(WelcomeActivity.this, SignInActivity.class);
+        intent.putExtra("rol", rolSeleccionado);
+        startActivity(intent);
     }
 }

@@ -1,168 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_marginLeft="20dp"
-    android:layout_marginTop="40dp"
-    android:layout_marginRight="20dp"
-    android:layout_marginBottom="40dp"
     android:background="#F3F5EF"
-    android:backgroundTint="#F3F5EF"
-    android:orientation="vertical"
+    android:fillViewport="true"
     tools:context=".WelcomeActivity">
 
     <LinearLayout
-        android:id="@+id/content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="24dp">
 
+        <!-- Cabecera oscura (mismo patrón que activity_register.xml) -->
         <LinearLayout
             android:id="@+id/welcome_msg"
             android:layout_width="match_parent"
-            android:layout_height="246dp"
+            android:layout_height="wrap_content"
             android:background="#191E1B"
-            android:backgroundTint="#191E1B"
             android:orientation="vertical"
-            android:padding="15dp">
+            android:padding="24dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="43dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/welcome_heartfailure"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/inter_regular"
-                    android:text="Heart Failure"
-                    android:textColor="#D4EC78" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/welcome_heartfailure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#D4EC78"
+                android:fontFamily="@font/inter_semibold"
+                android:paddingLeft="10dp"
+                android:paddingTop="4dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="4dp"
+                android:text="HEART FAILURE"
+                android:textColor="#191E1B"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/welcome_title"
-                android:layout_width="188dp"
-                android:layout_height="99dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Tu salud, más cerca."
+                android:text="Tu salud,\nmás cerca."
                 android:textColor="#FFFFFF"
-                android:textSize="34sp"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/welcome_subtitle1"
-                android:layout_width="187dp"
-                android:layout_height="24dp"
-                android:fontFamily="@font/inter_regular"
-                android:text="Un mismo cuidado. "
-                android:textColor="#A8A8A8" />
-
-            <TextView
-                android:id="@+id/welcome_subtitle2"
-                android:layout_width="188dp"
+                android:id="@+id/welcome_subtitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Dos formas de conectar."
-                android:textColor="#A8A8A8" />
+                android:text="Un mismo cuidado.\nDos formas de conectar."
+                android:textColor="#A8A8A8"
+                android:textSize="14sp" />
         </LinearLayout>
 
+        <!-- Título de selección -->
         <TextView
             android:id="@+id/welcome_title_option"
             android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:fontFamily="@font/inter_semibold"
             android:text="¿Cómo vas a entrar?"
-            android:textColor="#000000"
+            android:textColor="#191E1B"
             android:textSize="20sp" />
 
         <TextView
             android:id="@+id/welcome_subtitle_option"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
             android:fontFamily="@font/inter_regular"
-            android:text="Elige el perfil que mejor te representa." />
+            android:text="Elige el perfil que mejor te representa."
+            android:textColor="#4A5043"
+            android:textSize="14sp" />
 
+        <!-- Opción 1: Paciente -->
         <LinearLayout
-            android:id="@+id/welcome_doctor_option"
+            android:id="@+id/opcionPacienteLayout"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="wrap_content"
             android:background="#D4EC78"
-            android:backgroundTint="#D4EC78"
-            android:orientation="horizontal">
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <LinearLayout
-                android:id="@+id/welcome_patient_option_text"
+            <TextView
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical">
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_semibold"
+                android:text="Soy paciente"
+                android:textColor="#191E1B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/textView3"
-                    android:layout_width="102dp"
-                    android:layout_height="19dp"
-                    android:fontFamily="@font/inter_regular"
-                    android:gravity="center"
-                    android:text="Soy paciente"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Large"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/textView5"
-                    android:layout_width="250dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_regular"
-                    android:gravity="center"
-                    android:text="Consulta tus datos y sensores."
-                    android:textSize="12sp" />
-
-            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/inter_regular"
+                android:text="Consulta tus datos y sensores."
+                android:textColor="#191E1B"
+                android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- Opción 2: Médico -->
         <LinearLayout
-            android:id="@+id/welcome_doctor_option"
+            android:id="@+id/opcionMedicoLayout"
             android:layout_width="match_parent"
-            android:layout_height="71dp"
-            android:layout_marginTop="10dp"
-            android:background="#D4EC78"
-            android:backgroundTint="#D4EC78"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#FFFFFF"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <LinearLayout
+            <TextView
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="#FFFFFF"
-                android:backgroundTint="#FFFFFF"
-                android:gravity="center"
-                android:orientation="vertical">
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_semibold"
+                android:text="Soy médico"
+                android:textColor="#191E1B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="102dp"
-                    android:layout_height="19dp"
-                    android:fontFamily="@font/inter_regular"
-                    android:gravity="center"
-                    android:text="Soy paciente"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Large"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="250dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_regular"
-                    android:gravity="center"
-                    android:text="Consulta tus datos y sensores."
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/inter_regular"
+                android:text="Supervisa y acompaña a tus pacientes."
+                android:textColor="#4A5043"
+                android:textSize="13sp" />
         </LinearLayout>
+
     </LinearLayout>
-</LinearLayout>
+</ScrollView>
