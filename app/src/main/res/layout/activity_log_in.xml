@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="#F3F5EF"
     android:fillViewport="true"
-    tools:context=".LoginActivity">
+    tools:context=".LogInActivity">
 
     <LinearLayout
         android:layout_width="match_parent"
