@@ -142,6 +142,16 @@
                 android:textColor="#4A5043"
                 android:textSize="13sp" />
         </LinearLayout>
-
+        <Button
+        android:id="@+id/irLoginButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="#191E1B"
+        android:fontFamily="@font/inter_semibold"
+        android:padding="14dp"
+        android:text="Ya tengo cuenta · Iniciar sesión"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp" />
     </LinearLayout>
 </ScrollView>
