@@ -1,8 +1,46 @@
 <resources>
     <string name="app_name">HeartFailure</string>
+
+    <!-- Textos comuns / reutilizáveis -->
+    <string name="common_label_email">Correo electrónico</string>
+    <string name="common_hint_email">tu@correo.com</string>
+    <string name="common_label_password">Contraseña</string>
+    <string name="common_btn_already_have_account">Ya tengo cuenta · Iniciar sesión</string>
+
+    <!-- Menu -->
     <string name="menu_inicio">Inicio</string>
     <string name="menu_parametros">Parámetros</string>
     <string name="menu_localizacion">Localización</string>
+
+    <!-- WelcomeActivity -->
+    <string name="welcome_title">Tu salud,\nmás cerca.</string>
+    <string name="welcome_subtitle">Un mismo cuidado.\nDos formas de conectar.</string>
+    <string name="welcome_title_option">¿Cómo vas a entrar?</string>
+    <string name="welcome_subtitle_option">Elige el perfil que mejor te representa.</string>
+    <string name="welcome_option_patient_title">Soy paciente</string>
+    <string name="welcome_option_patient_subtitle">Consulta tus datos y sensores.</string>
+    <string name="welcome_option_doctor_title">Soy médico</string>
+    <string name="welcome_option_doctor_subtitle">Supervisa y acompaña a tus pacientes.</string>
+
+    <!-- LogInActivity -->
+    <string name="login_badge_access">ACCESO</string>
+    <string name="login_title">Qué bueno\nverte de nuevo.</string>
+    <string name="login_subtitle">Inicia sesión para continuar.</string>
+    <string name="login_hint_password">Introduce tu contraseña</string>
+    <string name="login_btn_submit">Iniciar sesión</string>
+    <string name="login_btn_forgot_password">¿Olvidaste tu contraseña?</string>
+
+    <!-- SignInActivity -->
+    <string name="signin_badge_patient">PERFIL: PACIENTE</string>
+    <string name="signin_title">Crea tu cuenta.</string>
+    <string name="signin_subtitle">Regístrate para comenzar el seguimiento.</string>
+    <string name="signin_label_full_name">Nombre completo</string>
+    <string name="signin_hint_full_name">Ej. Vitor Samuel</string>
+    <string name="signin_hint_password">Mínimo 6 caracteres</string>
+    <string name="signin_label_confirm_password">Confirmar contraseña</string>
+    <string name="signin_hint_confirm_password">Repite tu contraseña</string>
+    <string name="signin_btn_submit">Crear cuenta</string>
+
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

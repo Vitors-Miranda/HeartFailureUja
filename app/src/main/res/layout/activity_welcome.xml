@@ -15,7 +15,7 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Cabecera oscura (mismo patrón que activity_register.xml) -->
+        <!-- Cabecera oscura -->
         <LinearLayout
             android:id="@+id/welcome_msg"
             android:layout_width="match_parent"
@@ -34,7 +34,7 @@
                 android:paddingTop="4dp"
                 android:paddingRight="10dp"
                 android:paddingBottom="4dp"
-                android:text="HEART FAILURE"
+                android:text="@string/app_name"
                 android:textColor="#191E1B"
                 android:textSize="12sp" />
 
@@ -44,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Tu salud,\nmás cerca."
+                android:text="@string/welcome_title"
                 android:textColor="#FFFFFF"
                 android:textSize="32sp"
                 android:textStyle="bold" />
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Un mismo cuidado.\nDos formas de conectar."
+                android:text="@string/welcome_subtitle"
                 android:textColor="#A8A8A8"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:fontFamily="@font/inter_semibold"
-            android:text="¿Cómo vas a entrar?"
+            android:text="@string/welcome_title_option"
             android:textColor="#191E1B"
             android:textSize="20sp" />
 
@@ -78,7 +78,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
             android:fontFamily="@font/inter_regular"
-            android:text="Elige el perfil que mejor te representa."
+            android:text="@string/welcome_subtitle_option"
             android:textColor="#4A5043"
             android:textSize="14sp" />
 
@@ -97,7 +97,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/inter_semibold"
-                android:text="Soy paciente"
+                android:text="@string/welcome_option_patient_title"
                 android:textColor="#191E1B"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -107,7 +107,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Consulta tus datos y sensores."
+                android:text="@string/welcome_option_patient_subtitle"
                 android:textColor="#191E1B"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -128,7 +128,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/inter_semibold"
-                android:text="Soy médico"
+                android:text="@string/welcome_option_doctor_title"
                 android:textColor="#191E1B"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -138,20 +138,21 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="@font/inter_regular"
-                android:text="Supervisa y acompaña a tus pacientes."
+                android:text="@string/welcome_option_doctor_subtitle"
                 android:textColor="#4A5043"
                 android:textSize="13sp" />
         </LinearLayout>
+
         <Button
-        android:id="@+id/irLoginButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:backgroundTint="#191E1B"
-        android:fontFamily="@font/inter_semibold"
-        android:padding="14dp"
-        android:text="Ya tengo cuenta · Iniciar sesión"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp" />
+            android:id="@+id/irLoginButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#191E1B"
+            android:fontFamily="@font/inter_semibold"
+            android:padding="14dp"
+            android:text="@string/common_btn_already_have_account"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
     </LinearLayout>
 </ScrollView>
