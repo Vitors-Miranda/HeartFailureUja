@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_inicio"
+        android:icon="@drawable/ic_inicio"
+        android:orderInCategory="1"
+        android:title="@string/menu_inicio"
+        app:showAsAction="ifRoom|withText" />
+
+    <item
+        android:id="@+id/menu_parametros"
+        android:icon="@drawable/ic_parametros"
+        android:orderInCategory="2"
+        android:title="@string/menu_parametros"
+        app:showAsAction="ifRoom|withText" />
+
+    <item
+        android:id="@+id/menu_localizacion"
+        android:icon="@drawable/ic_localizacion"
+        android:orderInCategory="3"
+        android:title="@string/menu_localizacion"
+        app:showAsAction="ifRoom|withText" />
+
+</menu>

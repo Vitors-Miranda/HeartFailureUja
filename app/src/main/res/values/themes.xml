@@ -2,9 +2,10 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.HeartFailure" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">@font/inter_regular</item>
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="android:color">#D4EC78</item>
     </style>
-
+    <style name="IndicadorMenuAtivo" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">#D4EC78</item>
+    </style>
     <style name="Theme.HeartFailure" parent="Base.Theme.HeartFailure" />
 </resources>
