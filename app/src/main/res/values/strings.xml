@@ -43,4 +43,25 @@
 
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <!-- InicioFragment -->
+    <string name="inicio_eyebrow">RESUMEN DEL PACIENTE</string>
+    <string name="inicio_title">Inicio</string>
+    <string name="inicio_subtitle">Información de tu cuenta, sensor y médico asignado.</string>
+    <string name="inicio_patient_loading_name">Cargando paciente...</string>
+    <string name="inicio_patient_loading_email">usuario@correo.com</string>
+
+    <string name="inicio_section_sensor">SENSOR ASIGNADO</string>
+    <string name="inicio_sensor_default_name">Sensor Vital 01</string>
+    <string name="inicio_sensor_default_id">ID: SV-001 · Multiparámetro</string>
+    <string name="inicio_sensor_connected">Conectado</string>
+    <string name="inicio_sensor_disconnected">Desconectado</string>
+    <string name="inicio_sensor_default_battery">86 %</string>
+    <string name="inicio_sensor_capabilities">ECG · PPG · Acelerómetro</string>
+    <string name="inicio_btn_reconnect">Reconectar</string>
+
+    <string name="inicio_section_doctor">MÉDICO RESPONSABLE</string>
+    <string name="inicio_doctor_label">Asignación clínica</string>
+    <string name="inicio_doctor_default_name">Dr. García · Unidad Cardiología</string>
+    <string name="inicio_doctor_default_contact">+34 600 123 456 · garcia.cardio@hospital.es</string>
 </resources>
