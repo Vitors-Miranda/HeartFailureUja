@@ -264,70 +264,22 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Etiqueta sección Médico -->
-        <TextView
+        <!-- Salir -->
+
+        <Button
+            android:id="@+id/inicioCerrarSesionButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:backgroundTint="#D4EC78"
             android:fontFamily="@font/inter_semibold"
-            android:letterSpacing="0.08"
-            android:text="@string/inicio_section_doctor"
-            android:textColor="#4A5043"
-            android:textSize="11sp" />
-
-        <!-- Bloque 3: Información del Doctor (Tarjeta blanca recta) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/inter_regular"
-                android:text="@string/inicio_doctor_label"
-                android:textColor="#4A5043"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/inicioDoctorNombreTextView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/inter_semibold"
-                android:text="@string/inicio_doctor_default_name"
-                android:textColor="#191E1B"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_telefono"
-                    app:tint="#4A5043" />
-
-                <TextView
-                    android:id="@+id/inicioDoctorContactoTextView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:fontFamily="@font/inter_regular"
-                    android:text="@string/inicio_doctor_default_contact"
-                    android:textColor="#4A5043"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
+            android:minHeight="48dp"
+            android:text="@string/inicio_btn_logout"
+            android:textAllCaps="false"
+            android:textColor="#191E1B"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:cornerRadius="0dp" />
 
     </LinearLayout>
 </ScrollView>
