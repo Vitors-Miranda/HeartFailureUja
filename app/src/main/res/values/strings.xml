@@ -64,4 +64,13 @@
     <string name="inicio_doctor_label">Asignación clínica</string>
     <string name="inicio_doctor_default_name">Dr. García · Unidad Cardiología</string>
     <string name="inicio_doctor_default_contact">+34 600 123 456 · garcia.cardio@hospital.es</string>
+
+    <!-- Pantalla de Localización -->
+    <string name="localizacion_eyebrow">SEGUIMIENTO GPS</string>
+    <string name="localizacion_title">Localización</string>
+    <string name="localizacion_subtitle">Consulta la posición del paciente.</string>
+    <string name="localizacion_card_title">Ubicación actual</string>
+    <string name="localizacion_badge_gps">GPS</string>
+    <string name="localizacion_loading_map">Cargando mapa...</string>
+    <string name="localizacion_btn_center">Centrar en el paciente</string>
 </resources>
