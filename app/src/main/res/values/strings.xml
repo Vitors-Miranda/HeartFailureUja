@@ -29,6 +29,7 @@
     <string name="login_hint_password">Introduce tu contraseña</string>
     <string name="login_btn_submit">Iniciar sesión</string>
     <string name="login_btn_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_btn_volver">Volver al inicio</string>
 
     <!-- SignInActivity -->
     <string name="signin_badge_patient">PERFIL: PACIENTE</string>
@@ -47,7 +48,7 @@
     <!-- InicioFragment -->
     <string name="inicio_eyebrow">RESUMEN DEL PACIENTE</string>
     <string name="inicio_title">Inicio</string>
-    <string name="inicio_subtitle">Información de tu cuenta, sensor y médico asignado.</string>
+    <string name="inicio_subtitle">Información de tu cuenta, sensor.</string>
     <string name="inicio_patient_loading_name">Cargando paciente...</string>
     <string name="inicio_patient_loading_email">usuario@correo.com</string>
     <string name="inicio_btn_logout">Cerrar sesión</string>
@@ -108,5 +109,31 @@
     <string name="parametros_postura_inclinada">Inclinada</string>
     <string name="parametros_postura_subtitulo">Respecto a la posición de referencia</string>
 
+    <!-- Panel del Médico -->
+    <string name="medico_eyebrow">PANEL MÉDICO · MONITORIZACIÓN</string>
+    <string name="medico_title">Seguimiento</string>
+    <string name="medico_subtitle">Selecciona un paciente para consultar su estado y ubicación.</string>
+    <string name="medico_label_paciente">PACIENTE SELECCIONADO</string>
+    <string name="medico_cargando_pacientes">Cargando pacientes...</string>
+    <string name="medico_sin_pacientes">No hay pacientes registrados</string>
 
+    <string name="medico_estado_ok_titulo">Paciente estable</string>
+    <string name="medico_estado_ok_desc">Frecuencia cardíaca, postura y movimiento normales.</string>
+    <string name="medico_estado_alerta_titulo">¡Alerta! Posible malestar</string>
+    <string name="medico_estado_alerta_desc">Pulso alterado con postura inclinada y sin movimiento.</string>
+    <string name="medico_sin_datos">Sin lecturas recientes de este paciente.</string>
+
+    <string name="medico_badge_ok">ESTABLE</string>
+    <string name="medico_badge_alerta">URGENTE</string>
+    <string name="medico_label_postura">Postura</string>
+    <string name="medico_label_movimiento">Movimiento</string>
+
+    <string name="medico_section_ubicacion">UBICACIÓN GEOGRÁFICA</string>
+    <string name="medico_sin_gps">Esperando señal GPS del paciente...</string>
+    <string name="medico_btn_centrar">Centrar en el paciente</string>
+
+    <!-- Historial de alertas en Home del Médico -->
+    <string name="inicio_section_historial">HISTORIAL DE ALERTAS</string>
+    <string name="inicio_historial_cargando">Cargando historial de alertas...</string>
+    <string name="inicio_historial_vacio">No hay alertas registradas todavía.</string>
 </resources>

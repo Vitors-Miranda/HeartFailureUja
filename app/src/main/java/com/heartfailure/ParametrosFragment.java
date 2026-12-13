@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Random;
 
 public class ParametrosFragment extends Fragment {
-    // 1. Añade estas variables arriba en ParametrosFragment:
+    private String nombrePacienteActual = "Paciente";
     private static final long INTERVALO_MINIMO_ALERTA_MS = 15000L; // Evita enviar spam cada 3s
     private long ultimaAlertaEnviadaMs = 0L;
     private final com.google.firebase.firestore.FirebaseFirestore baseDatos =
@@ -80,6 +80,23 @@ public class ParametrosFragment extends Fragment {
 
         etiquetaEstadoPostura = vista.findViewById(R.id.etiquetaEstadoPostura);
         textoValorPostura = vista.findViewById(R.id.textoValorPostura);
+
+        //cargar el nombre real del paciente
+        com.google.firebase.auth.FirebaseUser usuarioActual =
+                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (usuarioActual != null) {
+            if (usuarioActual.getEmail() != null) {
+                nombrePacienteActual = usuarioActual.getEmail();
+            }
+            baseDatos.collection("users")
+                    .document(usuarioActual.getUid())
+                    .get()
+                    .addOnSuccessListener(doc -> {
+                        if (doc.exists() && doc.getString("nombre") != null) {
+                            nombrePacienteActual = doc.getString("nombre");
+                        }
+                    });
+        }
 
         // Genera la primera lectura inmediatamente al abrir la pantalla
         generarDatosSimulados();
@@ -154,9 +171,7 @@ public class ParametrosFragment extends Fragment {
         boolean pacientePasandoMal = pulsoAlterado && posturaInclinada && sinMovimiento;
         actualizarBloqueEstadoGeneral(pacientePasandoMal);
 
-        if (pacientePasandoMal) {
-            enviarAlertaSiCorresponde(bpm, anguloPostura);
-        }
+        enviarEstadoAlFirestore(bpm, anguloPostura, textoEstadoMovimiento.getText().toString(), pacientePasandoMal);
 
     }
 
@@ -182,17 +197,14 @@ public class ParametrosFragment extends Fragment {
             textoEstadoPacienteDesc.setTextColor(colorOscuro);
         }
     }
-    private void enviarAlertaSiCorresponde(int bpm, int anguloPostura) {
-        long ahora = System.currentTimeMillis();
-        if (ahora - ultimaAlertaEnviadaMs < INTERVALO_MINIMO_ALERTA_MS) {
-            return; // Todavía no han pasado 15 segundos desde la última alerta
-        }
-        ultimaAlertaEnviadaMs = ahora;
+    private void enviarEstadoAlFirestore(int bpm, int anguloPostura, String textoMovimiento, boolean enAlerta) {
+        com.google.firebase.auth.FirebaseUser usuario =
+                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (usuario == null) return;
 
         double latitud = 0.0;
         double longitud = 0.0;
 
-        // Obtener última ubicación GPS disponible si tiene permiso
         if (androidx.core.content.ContextCompat.checkSelfPermission(
                 requireContext(), android.Manifest.permission.ACCESS_FINE_LOCATION)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -211,19 +223,30 @@ public class ParametrosFragment extends Fragment {
             }
         }
 
-        java.util.Map<String, Object> alerta = new java.util.HashMap<>();
-        alerta.put("pacienteNombre", "Paciente Genérico");
-        alerta.put("bpm", bpm);
-        alerta.put("anguloPostura", anguloPostura);
-        alerta.put("movimiento", "En reposo");
-        alerta.put("latitud", latitud);
-        alerta.put("longitud", longitud);
-        alerta.put("marcaTiempo", ahora); // Cambia en cada alerta para disparar el listener
+        java.util.Map<String, Object> datosPaciente = new java.util.HashMap<>();
+        datosPaciente.put("pacienteId", usuario.getUid());
+        datosPaciente.put("pacienteNombre", nombrePacienteActual);
+        datosPaciente.put("bpm", bpm);
+        datosPaciente.put("anguloPostura", anguloPostura);
+        datosPaciente.put("movimiento", textoMovimiento);
+        datosPaciente.put("enAlerta", enAlerta);
+        datosPaciente.put("latitud", latitud);
+        datosPaciente.put("longitud", longitud);
 
-        // Guarda en el documento fijo 1:1 "alertas/alerta_actual"
+        // Solo actualiza marcaTiempo cuando hay alerta (y respetando 15s) para disparar la notificación al médico
+        long ahora = System.currentTimeMillis();
+        if (enAlerta && (ahora - ultimaAlertaEnviadaMs >= INTERVALO_MINIMO_ALERTA_MS)) {
+            ultimaAlertaEnviadaMs = ahora;
+            datosPaciente.put("marcaTiempo", ahora);
+
+            // Guarda una copia permanente en el historial para la Home del médico
+            baseDatos.collection("historial_alertas").add(datosPaciente);
+        }
+
+        // Guarda en el documento propio de este paciente: alertas/{uidPaciente}
         baseDatos.collection("alertas")
-                .document("alerta_actual")
-                .set(alerta);
+                .document(usuario.getUid())
+                .set(datosPaciente, com.google.firebase.firestore.SetOptions.merge());
     }
     @Override
     public void onResume() {

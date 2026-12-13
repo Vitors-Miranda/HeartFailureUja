@@ -36,6 +36,8 @@ public class LogInActivity extends AppCompatActivity {
     private EditText passwordInput;
     private Button accederButton;
     private Button recuperarButton;
+    private Button volverWelcomeButton;
+    private String rolActual = "paciente";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,10 +55,19 @@ public class LogInActivity extends AppCompatActivity {
         passwordInput = findViewById(R.id.passwordEditText);
         accederButton = findViewById(R.id.accederButton);
         recuperarButton = findViewById(R.id.recuperarButton);
+        volverWelcomeButton = findViewById(R.id.volverWelcomeButton);
 
         // 3. Configurar eventos de clic
         accederButton.setOnClickListener(view -> iniciarSesion());
         recuperarButton.setOnClickListener(view -> recuperarContrasena());
+        volverWelcomeButton.setOnClickListener(view -> volverAWelcome());
+    }
+
+    private void volverAWelcome() {
+        Intent intent = new Intent(LogInActivity.this, WelcomeActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        finish();
     }
 
     private void iniciarSesion() {
@@ -98,7 +109,7 @@ public class LogInActivity extends AppCompatActivity {
         String uid = user.getUid();
         String email = user.getEmail() != null ? user.getEmail() : "";
 
-        // 5. Leer perfil en Cloud Firestore (users/{uid}), actualizar SQLite y configurar rol 1:1
+        // 5. Leer perfil en Cloud Firestore (users/{uid}), actualizar SQLite y configurar rol
         dbFirestore.collection("users").document(uid).get()
                 .addOnSuccessListener(documento -> {
                     String nombre = "Usuario";
@@ -121,13 +132,13 @@ public class LogInActivity extends AppCompatActivity {
                     configurarRolEnDispositivo(uid, rol);
                 })
                 .addOnFailureListener(e -> {
-                    // Si falla la red al leer Firestore pero Auth tuvo éxito, entra como paciente por defecto
                     configurarRolEnDispositivo(uid, "paciente");
                 });
     }
 
     private void configurarRolEnDispositivo(String uid, String rolSeleccionado) {
-        // 1. Asegurar que el campo "rol" exista en Firestore (users/{uid})
+        this.rolActual = rolSeleccionado;
+
         Map<String, Object> datosRol = new HashMap<>();
         datosRol.put("rol", rolSeleccionado);
 
@@ -135,11 +146,9 @@ public class LogInActivity extends AppCompatActivity {
                 .document(uid)
                 .set(datosRol, SetOptions.merge());
 
-        // 2. Configurar suscripción 1:1 en Firebase Cloud Messaging
         if ("medico".equalsIgnoreCase(rolSeleccionado)) {
             FirebaseMessaging.getInstance().subscribeToTopic("medico_generico");
 
-            // Pedir permiso de notificaciones en Android 13+ antes de cambiar de pantalla
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                             != PackageManager.PERMISSION_GRANTED) {
@@ -162,7 +171,6 @@ public class LogInActivity extends AppCompatActivity {
                                            @NonNull int[] resultadosPermisos) {
         super.onRequestPermissionsResult(codigoSolicitud, permisos, resultadosPermisos);
         if (codigoSolicitud == PETICION_NOTIFICACIONES) {
-            // Continúa hacia MainActivity tanto si acepta como si rechaza el permiso
             abrirMainActivity();
         }
     }
@@ -187,6 +195,7 @@ public class LogInActivity extends AppCompatActivity {
 
     private void abrirMainActivity() {
         Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra("rol", rolActual);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();

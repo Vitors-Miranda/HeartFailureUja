@@ -43,7 +43,7 @@
             android:textColor="#4A5043"
             android:textSize="14sp" />
 
-        <!-- Bloque 1: Paciente logueado (Banner verde lima) -->
+        <!-- Bloque 1: Usuario logueado (Común para Paciente y Médico) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,183 +89,298 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Etiqueta sección Sensor -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:fontFamily="@font/inter_semibold"
-            android:letterSpacing="0.08"
-            android:text="@string/inicio_section_sensor"
-            android:textColor="#4A5043"
-            android:textSize="11sp" />
-
-        <!-- Bloque 2: Información del Sensor (Tarjeta oscura recta) -->
+        <!-- ================= BLOQUES EXCLUSIVOS DEL PACIENTE ================= -->
         <LinearLayout
+            android:id="@+id/bloquePacienteSensor"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="#191E1B"
-            android:orientation="vertical"
-            android:padding="20dp">
+            android:orientation="vertical">
 
-            <!-- Fila superior: Icono verde + Nombre e ID del sensor -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:fontFamily="@font/inter_semibold"
+                android:letterSpacing="0.08"
+                android:text="@string/inicio_section_sensor"
+                android:textColor="#4A5043"
+                android:textSize="11sp" />
+
+            <!-- Tarjeta oscura del Sensor -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="8dp"
+                android:background="#191E1B"
+                android:orientation="vertical"
+                android:padding="20dp">
 
                 <LinearLayout
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="#D4EC78"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_pulso"
-                        app:tint="#191E1B" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/inicioSensorNombreTextView"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_semibold"
-                        android:text="@string/inicio_sensor_default_name"
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/inicioSensorIdTextView"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="@font/inter_regular"
-                        android:text="@string/inicio_sensor_default_id"
-                        android:textColor="#A8A8A8"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Fila media: Estado conectado + Batería -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <!-- Etiqueta estado -->
-                <LinearLayout
-                    android:id="@+id/inicioSensorEstadoContainer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="#D4EC78"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingLeft="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingRight="12dp"
-                    android:paddingBottom="4dp">
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="#D4EC78"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_pulso"
+                            app:tint="#191E1B" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/inicioSensorNombreTextView"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/inter_semibold"
+                            android:text="@string/inicio_sensor_default_name"
+                            android:textColor="#FFFFFF"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/inicioSensorIdTextView"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/inter_regular"
+                            android:text="@string/inicio_sensor_default_id"
+                            android:textColor="#A8A8A8"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/inicioSensorEstadoContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="#D4EC78"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingLeft="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingRight="12dp"
+                        android:paddingBottom="4dp">
+
+                        <ImageView
+                            android:id="@+id/inicioSensorEstadoIcon"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_check"
+                            app:tint="#191E1B" />
+
+                        <TextView
+                            android:id="@+id/inicioSensorEstadoTextView"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:fontFamily="@font/inter_semibold"
+                            android:text="@string/inicio_sensor_connected"
+                            android:textColor="#191E1B"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
 
                     <ImageView
-                        android:id="@+id/inicioSensorEstadoIcon"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_check"
-                        app:tint="#191E1B" />
+                        android:src="@drawable/ic_bateria"
+                        app:tint="#A8A8A8" />
 
                     <TextView
-                        android:id="@+id/inicioSensorEstadoTextView"
+                        android:id="@+id/inicioSensorBateriaTextView"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:fontFamily="@font/inter_semibold"
-                        android:text="@string/inicio_sensor_connected"
-                        android:textColor="#191E1B"
-                        android:textSize="12sp" />
+                        android:text="@string/inicio_sensor_default_battery"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="#2E352F" />
 
-                <!-- Batería -->
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_bateria"
-                    app:tint="#A8A8A8" />
-
-                <TextView
-                    android:id="@+id/inicioSensorBateriaTextView"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:fontFamily="@font/inter_semibold"
-                    android:text="@string/inicio_sensor_default_battery"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-            <!-- Línea separadora -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="14dp"
-                android:background="#2E352F" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/inter_regular"
+                        android:text="@string/inicio_sensor_capabilities"
+                        android:textColor="#A8A8A8"
+                        android:textSize="12sp" />
 
-            <!-- Fila inferior: Sensores activos + Botón acción -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/inter_regular"
-                    android:text="@string/inicio_sensor_capabilities"
-                    android:textColor="#A8A8A8"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/inicioReconectarButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:backgroundTint="#2E352F"
-                    android:fontFamily="@font/inter_semibold"
-                    android:minHeight="38dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
-                    android:text="@string/inicio_btn_reconnect"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    app:cornerRadius="0dp" />
+                    <Button
+                        android:id="@+id/inicioReconectarButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:backgroundTint="#2E352F"
+                        android:fontFamily="@font/inter_semibold"
+                        android:minHeight="38dp"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:text="@string/inicio_btn_reconnect"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        app:cornerRadius="0dp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Salir -->
+        <LinearLayout
+            android:id="@+id/bloquePacienteDoctor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:fontFamily="@font/inter_semibold"
+                android:letterSpacing="0.08"
+                android:text="@string/inicio_section_doctor"
+                android:textColor="#4A5043"
+                android:textSize="11sp" />
+
+            <!-- Tarjeta blanca del Doctor -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#FFFFFF"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/inicio_doctor_label"
+                    android:textColor="#4A5043"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/inicioDoctorNombreTextView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/inter_semibold"
+                    android:text="@string/inicio_doctor_default_name"
+                    android:textColor="#191E1B"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_telefono"
+                        app:tint="#4A5043" />
+
+                    <TextView
+                        android:id="@+id/inicioDoctorContactoTextView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/inter_regular"
+                        android:text="@string/inicio_doctor_default_contact"
+                        android:textColor="#4A5043"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ================= BLOQUE EXCLUSIVO DEL MÉDICO ================= -->
+        <LinearLayout
+            android:id="@+id/bloqueMedicoHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:fontFamily="@font/inter_semibold"
+                android:letterSpacing="0.08"
+                android:text="@string/inicio_section_historial"
+                android:textColor="#4A5043"
+                android:textSize="11sp" />
+
+            <!-- Tarjeta oscura recta con la lista nativa de alertas -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#191E1B"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/inicioHistorialEstadoTextView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/inicio_historial_cargando"
+                    android:textColor="#A8A8A8"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/inicioListaHistorialContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Botón verde para cerrar sesión (Común para ambos) -->
         <Button
             android:id="@+id/inicioCerrarSesionButton"
             android:layout_width="match_parent"

@@ -1,6 +1,9 @@
 package com.heartfailure;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.widget.Button;
@@ -9,19 +12,22 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class SignInActivity extends AppCompatActivity {
+    private static final int PETICION_NOTIFICACIONES = 101;
+
     private FirebaseAuth auth;
     private FirebaseFirestore dbFirestore;
     private DatabaseHelper dbLocal;
@@ -39,9 +45,7 @@ public class SignInActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-
         setContentView(R.layout.activity_sign_in);
-
 
         // Firebase y SQLite
         auth = FirebaseAuth.getInstance();
@@ -50,11 +54,11 @@ public class SignInActivity extends AppCompatActivity {
 
         TextView perfilBadge = findViewById(R.id.perfilBadgeTextView);
         String rol = getIntent().getStringExtra("rol");
-        if (rol == null || rol.isEmpty()) {
+        if (rol != null && !rol.isEmpty()) {
             rolSeleccionado = rol;
         }
 
-        perfilBadge.setText("PERFIL: " + rol.toUpperCase());
+        perfilBadge.setText("PERFIL: " + rolSeleccionado.toUpperCase());
 
         nombreInput = findViewById(R.id.nombreEditText);
         emailInput = findViewById(R.id.emailEditText);
@@ -64,8 +68,7 @@ public class SignInActivity extends AppCompatActivity {
         irLoginButton = findViewById(R.id.irLoginButton);
 
         registrarButton.setOnClickListener(view -> registrarUsuario());
-        irLoginButton.setOnClickListener(view -> finish()); // Volta para a tela anterior
-
+        irLoginButton.setOnClickListener(view -> finish());
     }
 
     private void registrarUsuario() {
@@ -74,7 +77,6 @@ public class SignInActivity extends AppCompatActivity {
         String password = passwordInput.getText().toString();
         String confirmPassword = confirmPasswordInput.getText().toString();
 
-        // Validações locais (Sessão 5)
         if (nombre.isEmpty()) {
             nombreInput.setError("Introduce tu nombre");
             nombreInput.requestFocus();
@@ -99,10 +101,8 @@ public class SignInActivity extends AppCompatActivity {
             return;
         }
 
-        // Desabilita o botão para evitar cliques duplos enquanto a tarefa assíncrona executa
         registrarButton.setEnabled(false);
 
-        // 5. Criar conta no Firebase Authentication
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
@@ -121,7 +121,6 @@ public class SignInActivity extends AppCompatActivity {
     }
 
     private void guardarDatosEnFirestoreYSQLite(String uid, String nombre, String email) {
-        // Sensor padrão pré-atribuído para testes caso seja paciente
         String sensorAsignado = rolSeleccionado.equals("paciente") ? "SV-001" : "";
 
         Map<String, Object> datosUsuario = new HashMap<>();
@@ -130,15 +129,12 @@ public class SignInActivity extends AppCompatActivity {
         datosUsuario.put("rol", rolSeleccionado);
         datosUsuario.put("sensor_id", sensorAsignado);
 
-        // 6. Salvar na coleção "users/{uid}" do Cloud Firestore
         dbFirestore.collection("users").document(uid)
                 .set(datosUsuario)
                 .addOnSuccessListener(unused -> {
-                    // 7. Salvar cópia local no SQLite para modo offline
                     dbLocal.guardarPerfilLocal(uid, nombre, email, rolSeleccionado, sensorAsignado);
-
                     Toast.makeText(this, "Cuenta creada correctamente", Toast.LENGTH_SHORT).show();
-                    abrirPantallaPrincipal();
+                    configurarRolYContinuar();
                 })
                 .addOnFailureListener(e -> {
                     registrarButton.setEnabled(true);
@@ -146,10 +142,42 @@ public class SignInActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 });
     }
+
+    private void configurarRolYContinuar() {
+        if ("medico".equalsIgnoreCase(rolSeleccionado)) {
+            FirebaseMessaging.getInstance().subscribeToTopic("medico_generico");
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        PETICION_NOTIFICACIONES
+                );
+                return;
+            }
+        } else {
+            FirebaseMessaging.getInstance().unsubscribeFromTopic("medico_generico");
+        }
+
+        abrirPantallaPrincipal();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigoSolicitud, @NonNull String[] permisos,
+                                           @NonNull int[] resultadosPermisos) {
+        super.onRequestPermissionsResult(codigoSolicitud, permisos, resultadosPermisos);
+        if (codigoSolicitud == PETICION_NOTIFICACIONES) {
+            abrirPantallaPrincipal();
+        }
+    }
+
     private void abrirPantallaPrincipal() {
-        // Redireciona para a HomeActivity (ou Paciente/Medico Activity) limpando a pilha
         Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra("rol", rolSeleccionado);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
+        finish();
     }
 }
