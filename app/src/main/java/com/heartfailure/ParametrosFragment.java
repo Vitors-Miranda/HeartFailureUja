@@ -1,6 +1,11 @@
-package com.heartfailure; // <-- CAMBIA ESTO POR EL PAQUETE DE TU APP
+package com.heartfailure;
 
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.location.Location;
+import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,18 +18,28 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+
+import com.heartfailure.controller.AuthController;
+import com.heartfailure.controller.MonitorizacionController;
+import com.heartfailure.model.EvaluadorClinico;
+import com.heartfailure.model.LecturaPaciente;
+import com.heartfailure.model.Usuario;
 
 import java.util.Locale;
 import java.util.Random;
 
+/**
+ * Vista de parámetros biomédicos del paciente con simulación periódica cada 3s,
+ * evaluación clínica delegada a EvaluadorClinico y envío mediante MonitorizacionController.
+ */
 public class ParametrosFragment extends Fragment {
-    private String nombrePacienteActual = "Paciente";
-    private static final long INTERVALO_MINIMO_ALERTA_MS = 15000L; // Evita enviar spam cada 3s
-    private long ultimaAlertaEnviadaMs = 0L;
-    private final com.google.firebase.firestore.FirebaseFirestore baseDatos =
-            com.google.firebase.firestore.FirebaseFirestore.getInstance();
     private static final long INTERVALO_SIMULACION_MS = 3000L;
+
+    private AuthController authController;
+    private MonitorizacionController monitorizacionController;
+    private String nombrePacienteActual = "Paciente";
 
     private final Handler temporizador = new Handler(Looper.getMainLooper());
     private final Random aleatorio = new Random();
@@ -50,7 +65,7 @@ public class ParametrosFragment extends Fragment {
     private final Runnable tareaSimulacion = new Runnable() {
         @Override
         public void run() {
-            if (!isAdded()) return;
+            if (!isAdded() || getView() == null) return;
             generarDatosSimulados();
             temporizador.postDelayed(this, INTERVALO_SIMULACION_MS);
         }
@@ -67,6 +82,9 @@ public class ParametrosFragment extends Fragment {
     public void onViewCreated(@NonNull View vista, @Nullable Bundle estadoGuardado) {
         super.onViewCreated(vista, estadoGuardado);
 
+        authController = new AuthController(requireContext());
+        monitorizacionController = new MonitorizacionController();
+
         contenedorEstadoPaciente = vista.findViewById(R.id.contenedorEstadoPaciente);
         iconoEstadoPaciente = vista.findViewById(R.id.iconoEstadoPaciente);
         textoEstadoPacienteTitulo = vista.findViewById(R.id.textoEstadoPacienteTitulo);
@@ -81,28 +99,33 @@ public class ParametrosFragment extends Fragment {
         etiquetaEstadoPostura = vista.findViewById(R.id.etiquetaEstadoPostura);
         textoValorPostura = vista.findViewById(R.id.textoValorPostura);
 
-        //cargar el nombre real del paciente
-        com.google.firebase.auth.FirebaseUser usuarioActual =
-                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (usuarioActual != null) {
-            if (usuarioActual.getEmail() != null) {
-                nombrePacienteActual = usuarioActual.getEmail();
-            }
-            baseDatos.collection("users")
-                    .document(usuarioActual.getUid())
-                    .get()
-                    .addOnSuccessListener(doc -> {
-                        if (doc.exists() && doc.getString("nombre") != null) {
-                            nombrePacienteActual = doc.getString("nombre");
-                        }
-                    });
+        String emailActual = authController.obtenerEmailActual();
+        if (!emailActual.isEmpty()) {
+            nombrePacienteActual = emailActual;
         }
+
+        authController.obtenerPerfilUsuarioActual(new AuthController.UsuarioCallback() {
+            @Override
+            public void onUsuarioCargado(@NonNull Usuario usuario) {
+                if (!isAdded()) return;
+                if (usuario.getNombre() != null && !usuario.getNombre().isEmpty()) {
+                    nombrePacienteActual = usuario.getNombre();
+                }
+            }
+
+            @Override
+            public void onError(@NonNull String mensaje) {
+                // Mantiene el correo o "Paciente" como respaldo
+            }
+        });
 
         // Genera la primera lectura inmediatamente al abrir la pantalla
         generarDatosSimulados();
     }
 
     private void generarDatosSimulados() {
+        if (!isAdded() || getContext() == null) return;
+
         int bpm;
         int anguloPostura;
         int tipoMovimiento; // 0 = En reposo, 1 = Baja actividad, 2 = Actividad moderada
@@ -122,7 +145,7 @@ public class ParametrosFragment extends Fragment {
 
         // 1. Actualizar tarjeta cardíaca
         textoValorBpm.setText(String.valueOf(bpm));
-        boolean pulsoAlterado = (bpm > 115 || bpm < 50);
+        boolean pulsoAlterado = EvaluadorClinico.esPulsoAlterado(bpm);
         if (pulsoAlterado) {
             textoEstadoSenal.setText(R.string.parametros_cardiaco_senal_alta);
             textoEstadoSenal.setTextColor(Color.parseColor("#FF6B6B"));
@@ -132,7 +155,9 @@ public class ParametrosFragment extends Fragment {
         }
 
         // 2. Actualizar tarjeta de movimiento
-        double ejeX, ejeY, ejeZ;
+        double ejeX;
+        double ejeY;
+        double ejeZ;
         boolean sinMovimiento = (tipoMovimiento == 0);
 
         if (tipoMovimiento == 0) {
@@ -156,7 +181,7 @@ public class ParametrosFragment extends Fragment {
                 "X %.2f g · Y %.2f g · Z %.2f g", ejeX, ejeY, ejeZ));
 
         // 3. Actualizar tarjeta de postura
-        boolean posturaInclinada = (anguloPostura >= 30);
+        boolean posturaInclinada = EvaluadorClinico.esPosturaInclinada(anguloPostura);
         if (posturaInclinada) {
             etiquetaEstadoPostura.setText(R.string.parametros_postura_revisar);
             etiquetaEstadoPostura.setBackgroundColor(Color.parseColor("#F5C67E"));
@@ -167,17 +192,15 @@ public class ParametrosFragment extends Fragment {
             textoValorPostura.setText(getString(R.string.parametros_postura_erguida) + " · " + anguloPostura + "°");
         }
 
-        // 4. Evaluar cruce de los 3 parámetros (Pulso alterado + Postura inclinada + Sin movimiento)
-        boolean pacientePasandoMal = pulsoAlterado && posturaInclinada && sinMovimiento;
+        // 4. Evaluar cruce de los 3 parámetros mediante EvaluadorClinico
+        boolean pacientePasandoMal = EvaluadorClinico.esEpisodioCritico(bpm, anguloPostura, sinMovimiento);
         actualizarBloqueEstadoGeneral(pacientePasandoMal);
 
-        enviarEstadoAlFirestore(bpm, anguloPostura, textoEstadoMovimiento.getText().toString(), pacientePasandoMal);
-
+        enviarLecturaAlControlador(bpm, anguloPostura, textoEstadoMovimiento.getText().toString(), pacientePasandoMal);
     }
 
     private void actualizarBloqueEstadoGeneral(boolean pacientePasandoMal) {
         if (pacientePasandoMal) {
-            // Caja ROJA con textos e icono blancos
             contenedorEstadoPaciente.setBackgroundColor(Color.parseColor("#C62828"));
             iconoEstadoPaciente.setImageResource(R.drawable.ic_alerta);
             iconoEstadoPaciente.setColorFilter(Color.WHITE);
@@ -186,7 +209,6 @@ public class ParametrosFragment extends Fragment {
             textoEstadoPacienteDesc.setText(R.string.parametros_estado_alerta_desc);
             textoEstadoPacienteDesc.setTextColor(Color.WHITE);
         } else {
-            // Caja VERDE LIMA con textos e icono oscuros
             int colorOscuro = Color.parseColor("#191E1B");
             contenedorEstadoPaciente.setBackgroundColor(Color.parseColor("#D4EC78"));
             iconoEstadoPaciente.setImageResource(R.drawable.ic_check);
@@ -197,24 +219,24 @@ public class ParametrosFragment extends Fragment {
             textoEstadoPacienteDesc.setTextColor(colorOscuro);
         }
     }
-    private void enviarEstadoAlFirestore(int bpm, int anguloPostura, String textoMovimiento, boolean enAlerta) {
-        com.google.firebase.auth.FirebaseUser usuario =
-                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (usuario == null) return;
+
+    private void enviarLecturaAlControlador(int bpm, int anguloPostura,
+                                            String textoMovimiento, boolean enAlerta) {
+        String uidPaciente = authController.obtenerUidActual();
+        if (uidPaciente == null || !isAdded()) return;
 
         double latitud = 0.0;
         double longitud = 0.0;
 
-        if (androidx.core.content.ContextCompat.checkSelfPermission(
-                requireContext(), android.Manifest.permission.ACCESS_FINE_LOCATION)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            android.location.LocationManager gestorUbicacion = (android.location.LocationManager)
-                    requireContext().getSystemService(android.content.Context.LOCATION_SERVICE);
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            LocationManager gestorUbicacion = (LocationManager)
+                    requireContext().getSystemService(Context.LOCATION_SERVICE);
             if (gestorUbicacion != null) {
-                android.location.Location ubicacion =
-                        gestorUbicacion.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER);
+                Location ubicacion =
+                        gestorUbicacion.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 if (ubicacion == null) {
-                    ubicacion = gestorUbicacion.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER);
+                    ubicacion = gestorUbicacion.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
                 }
                 if (ubicacion != null) {
                     latitud = ubicacion.getLatitude();
@@ -223,31 +245,21 @@ public class ParametrosFragment extends Fragment {
             }
         }
 
-        java.util.Map<String, Object> datosPaciente = new java.util.HashMap<>();
-        datosPaciente.put("pacienteId", usuario.getUid());
-        datosPaciente.put("pacienteNombre", nombrePacienteActual);
-        datosPaciente.put("bpm", bpm);
-        datosPaciente.put("anguloPostura", anguloPostura);
-        datosPaciente.put("movimiento", textoMovimiento);
-        datosPaciente.put("enAlerta", enAlerta);
-        datosPaciente.put("latitud", latitud);
-        datosPaciente.put("longitud", longitud);
+        LecturaPaciente lectura = new LecturaPaciente(
+                uidPaciente,
+                nombrePacienteActual,
+                bpm,
+                anguloPostura,
+                textoMovimiento,
+                enAlerta,
+                latitud,
+                longitud,
+                0L
+        );
 
-        // Solo actualiza marcaTiempo cuando hay alerta (y respetando 15s) para disparar la notificación al médico
-        long ahora = System.currentTimeMillis();
-        if (enAlerta && (ahora - ultimaAlertaEnviadaMs >= INTERVALO_MINIMO_ALERTA_MS)) {
-            ultimaAlertaEnviadaMs = ahora;
-            datosPaciente.put("marcaTiempo", ahora);
-
-            // Guarda una copia permanente en el historial para la Home del médico
-            baseDatos.collection("historial_alertas").add(datosPaciente);
-        }
-
-        // Guarda en el documento propio de este paciente: alertas/{uidPaciente}
-        baseDatos.collection("alertas")
-                .document(usuario.getUid())
-                .set(datosPaciente, com.google.firebase.firestore.SetOptions.merge());
+        monitorizacionController.enviarLecturaPaciente(lectura);
     }
+
     @Override
     public void onResume() {
         super.onResume();

@@ -16,21 +16,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.SetOptions;
-import com.google.firebase.messaging.FirebaseMessaging;
+import com.heartfailure.controller.AuthController;
+import com.heartfailure.model.Usuario;
 
-import java.util.HashMap;
-import java.util.Map;
-
+/**
+ * Vista de inicio de sesión y recuperación de contraseña.
+ */
 public class LogInActivity extends AppCompatActivity {
     private static final int PETICION_NOTIFICACIONES = 101;
 
-    private FirebaseAuth auth;
-    private FirebaseFirestore dbFirestore;
-    private DatabaseHelper dbLocal;
+    private AuthController authController;
 
     private EditText emailInput;
     private EditText passwordInput;
@@ -45,19 +40,14 @@ public class LogInActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_log_in);
 
-        // 1. Inicializar Firebase y SQLite
-        auth = FirebaseAuth.getInstance();
-        dbFirestore = FirebaseFirestore.getInstance();
-        dbLocal = new DatabaseHelper(this);
+        authController = new AuthController(this);
 
-        // 2. Vincular componentes del XML
         emailInput = findViewById(R.id.emailEditText);
         passwordInput = findViewById(R.id.passwordEditText);
         accederButton = findViewById(R.id.accederButton);
         recuperarButton = findViewById(R.id.recuperarButton);
         volverWelcomeButton = findViewById(R.id.volverWelcomeButton);
 
-        // 3. Configurar eventos de clic
         accederButton.setOnClickListener(view -> iniciarSesion());
         recuperarButton.setOnClickListener(view -> recuperarContrasena());
         volverWelcomeButton.setOnClickListener(view -> volverAWelcome());
@@ -74,7 +64,6 @@ public class LogInActivity extends AppCompatActivity {
         String email = emailInput.getText().toString().trim();
         String password = passwordInput.getText().toString();
 
-        // Validaciones locales
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             emailInput.setError("Correo electrónico no válido");
             emailInput.requestFocus();
@@ -89,78 +78,35 @@ public class LogInActivity extends AppCompatActivity {
 
         accederButton.setEnabled(false);
 
-        // 4. Autenticar en Firebase Auth
-        auth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener(this, task -> {
-                    if (task.isSuccessful()) {
-                        FirebaseUser user = auth.getCurrentUser();
-                        if (user != null) {
-                            syncPerfil(user);
-                        }
-                    } else {
-                        accederButton.setEnabled(true);
-                        Toast.makeText(this, "Error de autenticación. Verifica tus datos.",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                });
-    }
-
-    private void syncPerfil(FirebaseUser user) {
-        String uid = user.getUid();
-        String email = user.getEmail() != null ? user.getEmail() : "";
-
-        // 5. Leer perfil en Cloud Firestore (users/{uid}), actualizar SQLite y configurar rol
-        dbFirestore.collection("users").document(uid).get()
-                .addOnSuccessListener(documento -> {
-                    String nombre = "Usuario";
-                    String rol = "paciente";
-                    String sensorId = "";
-
-                    if (documento.exists()) {
-                        if (documento.getString("nombre") != null) {
-                            nombre = documento.getString("nombre");
-                        }
-                        if (documento.getString("rol") != null) {
-                            rol = documento.getString("rol");
-                        }
-                        if (documento.getString("sensor_id") != null) {
-                            sensorId = documento.getString("sensor_id");
-                        }
-                    }
-
-                    dbLocal.guardarPerfilLocal(uid, nombre, email, rol, sensorId);
-                    configurarRolEnDispositivo(uid, rol);
-                })
-                .addOnFailureListener(e -> {
-                    configurarRolEnDispositivo(uid, "paciente");
-                });
-    }
-
-    private void configurarRolEnDispositivo(String uid, String rolSeleccionado) {
-        this.rolActual = rolSeleccionado;
-
-        Map<String, Object> datosRol = new HashMap<>();
-        datosRol.put("rol", rolSeleccionado);
-
-        dbFirestore.collection("users")
-                .document(uid)
-                .set(datosRol, SetOptions.merge());
-
-        if ("medico".equalsIgnoreCase(rolSeleccionado)) {
-            FirebaseMessaging.getInstance().subscribeToTopic("medico_generico");
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                            != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                        PETICION_NOTIFICACIONES
-                );
-                return;
+        authController.iniciarSesion(email, password, new AuthController.AuthCallback() {
+            @Override
+            public void onExito(@NonNull Usuario usuario) {
+                if (isFinishing() || isDestroyed()) return;
+                rolActual = usuario.getRol() != null && !usuario.getRol().isEmpty()
+                        ? usuario.getRol()
+                        : "paciente";
+                verificarPermisosYContinuar(usuario.esMedico());
             }
-        } else {
-            FirebaseMessaging.getInstance().unsubscribeFromTopic("medico_generico");
+
+            @Override
+            public void onError(@NonNull String mensaje) {
+                if (isFinishing() || isDestroyed()) return;
+                accederButton.setEnabled(true);
+                Toast.makeText(LogInActivity.this, mensaje, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void verificarPermisosYContinuar(boolean esMedico) {
+        if (esMedico && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    PETICION_NOTIFICACIONES
+            );
+            return;
         }
 
         abrirMainActivity();
@@ -184,13 +130,21 @@ public class LogInActivity extends AppCompatActivity {
             return;
         }
 
-        auth.sendPasswordResetEmail(email)
-                .addOnCompleteListener(this, task -> {
-                    String mensaje = task.isSuccessful()
-                            ? "Correo de recuperación enviado"
-                            : "No se pudo enviar el correo de recuperación";
-                    Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
-                });
+        authController.recuperarContrasena(email, new AuthController.OperacionCallback() {
+            @Override
+            public void onExito(@NonNull String mensaje) {
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(LogInActivity.this, mensaje, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(@NonNull String mensaje) {
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(LogInActivity.this, mensaje, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private void abrirMainActivity() {

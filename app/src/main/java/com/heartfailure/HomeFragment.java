@@ -21,20 +21,25 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.Query;
-import com.google.firebase.messaging.FirebaseMessaging;
+import com.heartfailure.controller.AuthController;
+import com.heartfailure.controller.MonitorizacionController;
+import com.heartfailure.model.LecturaPaciente;
+import com.heartfailure.model.Usuario;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
+/**
+ * Vista de inicio que muestra información del usuario, datos del sensor/médico
+ * para pacientes o el historial de alertas en tiempo real para médicos.
+ */
 public class HomeFragment extends Fragment {
     private static final int PETICION_NOTIFICACIONES = 101;
+
+    private AuthController authController;
+    private MonitorizacionController monitorizacionController;
 
     private TextView nombrePacienteTv;
     private TextView emailPacienteTv;
@@ -58,10 +63,9 @@ public class HomeFragment extends Fragment {
     // Vistas del bloque Historial (Médico)
     private TextView historialEstadoTv;
     private LinearLayout listaHistorialContainer;
-    private ListenerRegistration oyenteHistorial;
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_home, container, false);
     }
@@ -69,6 +73,9 @@ public class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        authController = new AuthController(requireContext());
+        monitorizacionController = new MonitorizacionController();
 
         nombrePacienteTv = view.findViewById(R.id.inicioNombrePacienteTextView);
         emailPacienteTv = view.findViewById(R.id.inicioEmailPacienteTextView);
@@ -104,94 +111,94 @@ public class HomeFragment extends Fragment {
     }
 
     private void cargarDatosUsuario() {
-        FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
-        if (usuario != null) {
-            emailPacienteTv.setText(usuario.getEmail());
+        if (!authController.haySesionActiva()) return;
 
-            FirebaseFirestore.getInstance()
-                    .collection("users")
-                    .document(usuario.getUid())
-                    .get()
-                    .addOnSuccessListener(doc -> {
-                        if (!isAdded() || !doc.exists()) return;
+        emailPacienteTv.setText(authController.obtenerEmailActual());
 
-                        String nombre = doc.getString("nombre");
-                        if (nombre != null) {
-                            nombrePacienteTv.setText(nombre);
-                        }
+        authController.obtenerPerfilUsuarioActual(new AuthController.UsuarioCallback() {
+            @Override
+            public void onUsuarioCargado(@NonNull Usuario usuario) {
+                if (!isAdded() || getView() == null) return;
 
-                        String rol = doc.getString("rol");
-                        aplicarInterfazSegunRol(rol);
-                    });
-        }
+                if (usuario.getNombre() != null && !usuario.getNombre().isEmpty()) {
+                    nombrePacienteTv.setText(usuario.getNombre());
+                }
+                aplicarInterfazSegunRol(usuario.getRol());
+            }
+
+            @Override
+            public void onError(@NonNull String mensaje) {
+                if (!isAdded() || getView() == null) return;
+                aplicarInterfazSegunRol("paciente");
+            }
+        });
     }
 
     private void aplicarInterfazSegunRol(@Nullable String rol) {
+        authController.configurarSuscripcionTopico(rol);
+
         if ("medico".equalsIgnoreCase(rol)) {
-            // Ocultar bloques de paciente y mostrar historial de alertas
             bloquePacienteSensor.setVisibility(View.GONE);
             bloquePacienteDoctor.setVisibility(View.GONE);
             bloqueMedicoHistorial.setVisibility(View.VISIBLE);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PETICION_NOTIFICACIONES);
-                }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PETICION_NOTIFICACIONES);
             }
-            FirebaseMessaging.getInstance().subscribeToTopic("medico_generico");
             escucharHistorialAlertas();
         } else {
             bloquePacienteSensor.setVisibility(View.VISIBLE);
             bloquePacienteDoctor.setVisibility(View.VISIBLE);
             bloqueMedicoHistorial.setVisibility(View.GONE);
-            FirebaseMessaging.getInstance().unsubscribeFromTopic("medico_generico");
+            monitorizacionController.detenerEscuchaHistorial();
         }
     }
 
     private void escucharHistorialAlertas() {
-        if (oyenteHistorial != null) {
-            oyenteHistorial.remove();
-        }
+        monitorizacionController.escucharHistorialAlertas(new MonitorizacionController.HistorialAlertasCallback() {
+            @Override
+            public void onHistorialActualizado(@NonNull List<LecturaPaciente> alertas) {
+                if (!isAdded() || getView() == null) return;
 
-        oyenteHistorial = FirebaseFirestore.getInstance()
-                .collection("historial_alertas")
-                .orderBy("marcaTiempo", Query.Direction.DESCENDING)
-                .limit(10)
-                .addSnapshotListener((snapshots, error) -> {
-                    if (!isAdded() || error != null || snapshots == null) return;
+                listaHistorialContainer.removeAllViews();
 
-                    listaHistorialContainer.removeAllViews();
+                if (alertas.isEmpty()) {
+                    historialEstadoTv.setVisibility(View.VISIBLE);
+                    historialEstadoTv.setText(R.string.inicio_historial_vacio);
+                    return;
+                }
 
-                    if (snapshots.isEmpty()) {
-                        historialEstadoTv.setVisibility(View.VISIBLE);
-                        historialEstadoTv.setText(R.string.inicio_historial_vacio);
-                        return;
-                    }
+                historialEstadoTv.setVisibility(View.GONE);
+                SimpleDateFormat formatoFecha = new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault());
 
-                    historialEstadoTv.setVisibility(View.GONE);
-                    SimpleDateFormat formatoFecha = new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault());
+                for (int i = 0; i < alertas.size(); i++) {
+                    LecturaPaciente alerta = alertas.get(i);
+                    long marcaTiempo = alerta.getMarcaTiempo();
+                    String fechaTexto = marcaTiempo > 0
+                            ? formatoFecha.format(new Date(marcaTiempo))
+                            : "--/-- --:--";
 
-                    for (int i = 0; i < snapshots.size(); i++) {
-                        DocumentSnapshot doc = snapshots.getDocuments().get(i);
-                        String nombre = doc.getString("pacienteNombre");
-                        Long bpm = doc.getLong("bpm");
-                        Long angulo = doc.getLong("anguloPostura");
-                        Long marcaTiempo = doc.getLong("marcaTiempo");
+                    String nombrePaciente = alerta.getPacienteNombre() != null
+                            ? alerta.getPacienteNombre()
+                            : "Paciente";
 
-                        String fechaTexto = marcaTiempo != null
-                                ? formatoFecha.format(new Date(marcaTiempo))
-                                : "--/-- --:--";
+                    agregarFilaAlerta(
+                            nombrePaciente,
+                            alerta.getBpm(),
+                            alerta.getAnguloPostura(),
+                            fechaTexto,
+                            i < alertas.size() - 1
+                    );
+                }
+            }
 
-                        agregarFilaAlerta(
-                                nombre != null ? nombre : "Paciente",
-                                bpm != null ? bpm : 0,
-                                angulo != null ? angulo : 0,
-                                fechaTexto,
-                                i < snapshots.size() - 1
-                        );
-                    }
-                });
+            @Override
+            public void onError(@NonNull String mensaje) {
+                // Mantiene el estado actual de la interfaz ante fallo temporal de red
+            }
+        });
     }
 
     private void agregarFilaAlerta(String paciente, long bpm, long angulo, String fecha, boolean conSeparador) {
@@ -248,8 +255,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void cerrarSesion() {
-        FirebaseMessaging.getInstance().unsubscribeFromTopic("medico_generico");
-        FirebaseAuth.getInstance().signOut();
+        authController.cerrarSesion();
 
         Intent intencion = new Intent(requireContext(), LogInActivity.class);
         intencion.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -278,8 +284,8 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        if (oyenteHistorial != null) {
-            oyenteHistorial.remove();
+        if (monitorizacionController != null) {
+            monitorizacionController.detenerEscuchaHistorial();
         }
         super.onDestroyView();
     }

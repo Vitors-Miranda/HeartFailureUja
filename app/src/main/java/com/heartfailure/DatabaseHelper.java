@@ -53,4 +53,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insert(TABLE_PERFIL, null, values);
         db.close();
     }
+
+    public void limpiarPerfilLocal() {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_PERFIL, null, null);
+        db.close();
+    }
 }

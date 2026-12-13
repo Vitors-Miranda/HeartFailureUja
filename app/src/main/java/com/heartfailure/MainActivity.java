@@ -8,15 +8,20 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.heartfailure.controller.AuthController;
 
+/**
+ * Actividad principal contenedora de los fragmentos de navegación según el rol del usuario.
+ */
 public class MainActivity extends AppCompatActivity {
-    private final Fragment inicioFragment = new HomeFragment();
-    private final Fragment parametrosFragment = new ParametrosFragment();
-    private final Fragment localizacionFragment = new LocalizacionFragment();
-    private final Fragment medicoFragment = new MedicoFragment();
+    private static final String TAG_INICIO = "1";
+    private static final String TAG_PARAMETROS_O_MEDICO = "2";
+    private static final String TAG_LOCALIZACION = "3";
+
+    private Fragment inicioFragment;
+    private Fragment parametrosFragment;
+    private Fragment localizacionFragment;
+    private Fragment medicoFragment;
 
     private Fragment fragmentActivo;
     private boolean esMedico = false;
@@ -27,33 +32,38 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+        AuthController authController = new AuthController(this);
         String rolIntent = getIntent().getStringExtra("rol");
 
         if (rolIntent != null && !rolIntent.isEmpty()) {
             iniciarInterfazSegunRol(bottomNav, rolIntent, savedInstanceState);
         } else {
-            // Si entró directo con sesión guardada, consulta el rol en Firestore
-            FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
-            if (usuario != null) {
-                FirebaseFirestore.getInstance()
-                        .collection("users")
-                        .document(usuario.getUid())
-                        .get()
-                        .addOnSuccessListener(doc -> {
-                            String rol = doc.exists() ? doc.getString("rol") : "paciente";
-                            iniciarInterfazSegunRol(bottomNav, rol != null ? rol : "paciente", savedInstanceState);
-                        })
-                        .addOnFailureListener(e ->
-                                iniciarInterfazSegunRol(bottomNav, "paciente", savedInstanceState));
-            } else {
-                iniciarInterfazSegunRol(bottomNav, "paciente", savedInstanceState);
-            }
+            authController.obtenerRolUsuarioActual(rol -> {
+                if (isFinishing() || isDestroyed()) return;
+                iniciarInterfazSegunRol(bottomNav, rol, savedInstanceState);
+            });
         }
     }
 
-    private void iniciarInterfazSegunRol(BottomNavigationView bottomNav, String rol, Bundle savedInstanceState) {
+    private void iniciarInterfazSegunRol(BottomNavigationView bottomNav, String rol,
+                                         Bundle savedInstanceState) {
         esMedico = "medico".equalsIgnoreCase(rol);
         FragmentManager fm = getSupportFragmentManager();
+
+        if (savedInstanceState != null) {
+            inicioFragment = fm.findFragmentByTag(TAG_INICIO);
+            if (esMedico) {
+                medicoFragment = fm.findFragmentByTag(TAG_PARAMETROS_O_MEDICO);
+            } else {
+                parametrosFragment = fm.findFragmentByTag(TAG_PARAMETROS_O_MEDICO);
+                localizacionFragment = fm.findFragmentByTag(TAG_LOCALIZACION);
+            }
+        }
+
+        if (inicioFragment == null) inicioFragment = new HomeFragment();
+        if (parametrosFragment == null) parametrosFragment = new ParametrosFragment();
+        if (localizacionFragment == null) localizacionFragment = new LocalizacionFragment();
+        if (medicoFragment == null) medicoFragment = new MedicoFragment();
 
         if (esMedico) {
             // Oculta la pestaña de Localización (el mapa ya está dentro de MedicoFragment)
@@ -66,22 +76,32 @@ public class MainActivity extends AppCompatActivity {
                 itemSeguimiento.setTitle("Seguimiento");
             }
 
-            fragmentActivo = medicoFragment;
             if (savedInstanceState == null) {
                 fm.beginTransaction()
-                        .add(R.id.contenedor_fragmentos, inicioFragment, "1").hide(inicioFragment)
-                        .add(R.id.contenedor_fragmentos, medicoFragment, "2")
-                        .commit();
+                        .add(R.id.contenedor_fragmentos, inicioFragment, TAG_INICIO).hide(inicioFragment)
+                        .add(R.id.contenedor_fragmentos, medicoFragment, TAG_PARAMETROS_O_MEDICO)
+                        .commitAllowingStateLoss();
+                fragmentActivo = medicoFragment;
+            } else {
+                fragmentActivo = !inicioFragment.isHidden() ? inicioFragment : medicoFragment;
             }
             bottomNav.setSelectedItemId(R.id.menu_parametros);
         } else {
-            fragmentActivo = inicioFragment;
             if (savedInstanceState == null) {
                 fm.beginTransaction()
-                        .add(R.id.contenedor_fragmentos, localizacionFragment, "3").hide(localizacionFragment)
-                        .add(R.id.contenedor_fragmentos, parametrosFragment, "2").hide(parametrosFragment)
-                        .add(R.id.contenedor_fragmentos, inicioFragment, "1")
-                        .commit();
+                        .add(R.id.contenedor_fragmentos, localizacionFragment, TAG_LOCALIZACION).hide(localizacionFragment)
+                        .add(R.id.contenedor_fragmentos, parametrosFragment, TAG_PARAMETROS_O_MEDICO).hide(parametrosFragment)
+                        .add(R.id.contenedor_fragmentos, inicioFragment, TAG_INICIO)
+                        .commitAllowingStateLoss();
+                fragmentActivo = inicioFragment;
+            } else {
+                if (!parametrosFragment.isHidden()) {
+                    fragmentActivo = parametrosFragment;
+                } else if (!localizacionFragment.isHidden()) {
+                    fragmentActivo = localizacionFragment;
+                } else {
+                    fragmentActivo = inicioFragment;
+                }
             }
         }
 

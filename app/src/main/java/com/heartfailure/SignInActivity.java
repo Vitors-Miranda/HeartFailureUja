@@ -17,20 +17,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.messaging.FirebaseMessaging;
+import com.heartfailure.controller.AuthController;
+import com.heartfailure.model.Usuario;
 
-import java.util.HashMap;
-import java.util.Map;
-
+/**
+ * Vista de registro de nuevos usuarios (paciente o médico).
+ */
 public class SignInActivity extends AppCompatActivity {
     private static final int PETICION_NOTIFICACIONES = 101;
 
-    private FirebaseAuth auth;
-    private FirebaseFirestore dbFirestore;
-    private DatabaseHelper dbLocal;
+    private AuthController authController;
 
     private EditText nombreInput;
     private EditText emailInput;
@@ -47,10 +43,7 @@ public class SignInActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_sign_in);
 
-        // Firebase y SQLite
-        auth = FirebaseAuth.getInstance();
-        dbFirestore = FirebaseFirestore.getInstance();
-        dbLocal = new DatabaseHelper(this);
+        authController = new AuthController(this);
 
         TextView perfilBadge = findViewById(R.id.perfilBadgeTextView);
         String rol = getIntent().getStringExtra("rol");
@@ -103,62 +96,35 @@ public class SignInActivity extends AppCompatActivity {
 
         registrarButton.setEnabled(false);
 
-        auth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener(this, task -> {
-                    if (task.isSuccessful()) {
-                        FirebaseUser user = auth.getCurrentUser();
-                        if (user != null) {
-                            guardarDatosEnFirestoreYSQLite(user.getUid(), nombre, email);
-                        }
-                    } else {
+        authController.registrarUsuario(nombre, email, password, rolSeleccionado,
+                new AuthController.AuthCallback() {
+                    @Override
+                    public void onExito(@NonNull Usuario usuario) {
+                        if (isFinishing() || isDestroyed()) return;
+                        Toast.makeText(SignInActivity.this, "Cuenta creada correctamente",
+                                Toast.LENGTH_SHORT).show();
+                        verificarPermisosYContinuar(usuario.esMedico());
+                    }
+
+                    @Override
+                    public void onError(@NonNull String mensaje) {
+                        if (isFinishing() || isDestroyed()) return;
                         registrarButton.setEnabled(true);
-                        String errorMsg = task.getException() != null
-                                ? task.getException().getMessage()
-                                : "Error al registrar usuario";
-                        Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+                        Toast.makeText(SignInActivity.this, mensaje, Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
-    private void guardarDatosEnFirestoreYSQLite(String uid, String nombre, String email) {
-        String sensorAsignado = rolSeleccionado.equals("paciente") ? "SV-001" : "";
-
-        Map<String, Object> datosUsuario = new HashMap<>();
-        datosUsuario.put("nombre", nombre);
-        datosUsuario.put("email", email);
-        datosUsuario.put("rol", rolSeleccionado);
-        datosUsuario.put("sensor_id", sensorAsignado);
-
-        dbFirestore.collection("users").document(uid)
-                .set(datosUsuario)
-                .addOnSuccessListener(unused -> {
-                    dbLocal.guardarPerfilLocal(uid, nombre, email, rolSeleccionado, sensorAsignado);
-                    Toast.makeText(this, "Cuenta creada correctamente", Toast.LENGTH_SHORT).show();
-                    configurarRolYContinuar();
-                })
-                .addOnFailureListener(e -> {
-                    registrarButton.setEnabled(true);
-                    Toast.makeText(this, "Error al guardar perfil en la nube: " + e.getMessage(),
-                            Toast.LENGTH_LONG).show();
-                });
-    }
-
-    private void configurarRolYContinuar() {
-        if ("medico".equalsIgnoreCase(rolSeleccionado)) {
-            FirebaseMessaging.getInstance().subscribeToTopic("medico_generico");
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                            != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                        PETICION_NOTIFICACIONES
-                );
-                return;
-            }
-        } else {
-            FirebaseMessaging.getInstance().unsubscribeFromTopic("medico_generico");
+    private void verificarPermisosYContinuar(boolean esMedico) {
+        if (esMedico && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    PETICION_NOTIFICACIONES
+            );
+            return;
         }
 
         abrirPantallaPrincipal();

@@ -25,18 +25,21 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.firebase.firestore.DocumentChange;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.ListenerRegistration;
+import com.heartfailure.controller.MonitorizacionController;
+import com.heartfailure.model.LecturaPaciente;
+import com.heartfailure.model.Usuario;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Vista clínica del médico para seguimiento en tiempo real de pacientes,
+ * visualización de coordenadas en Google Maps y alertas globales.
+ */
 public class MedicoFragment extends Fragment implements OnMapReadyCallback {
 
-    private FirebaseFirestore baseDatos;
+    private MonitorizacionController monitorizacionController;
     private GoogleMap mapa;
     private Marker marcadorPaciente;
     private LatLng ultimaCoordenadaPaciente;
@@ -57,10 +60,6 @@ public class MedicoFragment extends Fragment implements OnMapReadyCallback {
     private final List<String> listaNombresPacientes = new ArrayList<>();
     private ArrayAdapter<String> adaptadorSpinner;
 
-    private ListenerRegistration oyentePacienteActual;
-    private ListenerRegistration oyenteAlertasGlobales;
-    private long ultimaMarcaNotificada = System.currentTimeMillis();
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflador, @Nullable ViewGroup contenedor,
@@ -72,7 +71,7 @@ public class MedicoFragment extends Fragment implements OnMapReadyCallback {
     public void onViewCreated(@NonNull View vista, @Nullable Bundle estadoGuardado) {
         super.onViewCreated(vista, estadoGuardado);
 
-        baseDatos = FirebaseFirestore.getInstance();
+        monitorizacionController = new MonitorizacionController();
 
         spinnerPacientes = vista.findViewById(R.id.medicoSpinnerPacientes);
         estadoContainer = vista.findViewById(R.id.medicoEstadoContainer);
@@ -116,6 +115,7 @@ public class MedicoFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void configurarSpinner() {
+        listaNombresPacientes.clear();
         listaNombresPacientes.add(getString(R.string.medico_cargando_pacientes));
         adaptadorSpinner = new ArrayAdapter<>(
                 requireContext(),
@@ -141,125 +141,110 @@ public class MedicoFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void cargarListaPacientes() {
-        baseDatos.collection("users")
-                .whereEqualTo("rol", "paciente")
-                .get()
-                .addOnSuccessListener(snapshots -> {
-                    if (!isAdded()) return;
+        monitorizacionController.obtenerListaPacientes(new MonitorizacionController.PacientesCallback() {
+            @Override
+            public void onPacientesCargados(@NonNull List<Usuario> pacientes) {
+                if (!isAdded() || getView() == null) return;
 
-                    listaUidsPacientes.clear();
-                    listaNombresPacientes.clear();
+                listaUidsPacientes.clear();
+                listaNombresPacientes.clear();
 
-                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
-                        String uid = doc.getId();
-                        String nombre = doc.getString("nombre");
-                        String email = doc.getString("email");
+                for (Usuario paciente : pacientes) {
+                    listaUidsPacientes.add(paciente.getUid());
+                    listaNombresPacientes.add(paciente.obtenerNombreVisible());
+                }
 
-                        String etiqueta = (nombre != null && !nombre.isEmpty())
-                                ? nombre
-                                : (email != null ? email : uid);
+                if (listaUidsPacientes.isEmpty()) {
+                    listaNombresPacientes.add(getString(R.string.medico_sin_pacientes));
+                }
 
-                        listaUidsPacientes.add(uid);
-                        listaNombresPacientes.add(etiqueta);
-                    }
+                adaptadorSpinner.notifyDataSetChanged();
 
-                    if (listaUidsPacientes.isEmpty()) {
-                        listaNombresPacientes.add(getString(R.string.medico_sin_pacientes));
-                    }
+                if (!listaUidsPacientes.isEmpty()) {
+                    escucharDatosPaciente(listaUidsPacientes.get(0));
+                }
+            }
 
-                    adaptadorSpinner.notifyDataSetChanged();
-
-                    if (!listaUidsPacientes.isEmpty()) {
-                        escucharDatosPaciente(listaUidsPacientes.get(0));
-                    }
-                });
+            @Override
+            public void onError(@NonNull String mensaje) {
+                if (!isAdded() || getView() == null) return;
+                listaNombresPacientes.clear();
+                listaNombresPacientes.add(getString(R.string.medico_sin_pacientes));
+                adaptadorSpinner.notifyDataSetChanged();
+            }
+        });
     }
 
-    private void escucharDatosPaciente(String uidPaciente) {
-        if (oyentePacienteActual != null) {
-            oyentePacienteActual.remove();
-        }
+    private void escucharDatosPaciente(@NonNull String uidPaciente) {
+        monitorizacionController.escucharPaciente(uidPaciente, new MonitorizacionController.LecturaCallback() {
+            @Override
+            public void onLecturaActualizada(@Nullable LecturaPaciente lectura) {
+                if (!isAdded() || getView() == null) return;
 
-        oyentePacienteActual = baseDatos.collection("alertas")
-                .document(uidPaciente)
-                .addSnapshotListener((documento, error) -> {
-                    if (!isAdded() || error != null) return;
+                if (lectura == null) {
+                    mostrarSinDatos();
+                    return;
+                }
 
-                    if (documento == null || !documento.exists()) {
-                        mostrarSinDatos();
-                        return;
+                bpmTextView.setText(lectura.getBpm() > 0
+                        ? String.valueOf(lectura.getBpm())
+                        : "--");
+                posturaTextView.setText((lectura.getBpm() > 0 || lectura.getAnguloPostura() > 0)
+                        ? lectura.getAnguloPostura() + "°"
+                        : "--");
+                movimientoTextView.setText(lectura.getMovimiento() != null && !lectura.getMovimiento().isEmpty()
+                        ? lectura.getMovimiento()
+                        : "--");
+
+                actualizarBannerEstado(lectura.isEnAlerta());
+
+                if (lectura.tieneUbicacionValida()) {
+                    ultimaCoordenadaPaciente = new LatLng(lectura.getLatitud(), lectura.getLongitud());
+                    coordenadasTextView.setText(String.format(Locale.getDefault(),
+                            "Lat: %.5f · Lon: %.5f", lectura.getLatitud(), lectura.getLongitud()));
+                    String tituloMarcador = lectura.getPacienteNombre() != null
+                            ? lectura.getPacienteNombre()
+                            : "Paciente";
+                    actualizarMarcadorMapa(ultimaCoordenadaPaciente, tituloMarcador);
+                } else {
+                    ultimaCoordenadaPaciente = null;
+                    coordenadasTextView.setText(R.string.medico_sin_gps);
+                    if (mapa != null) {
+                        mapa.clear();
+                        marcadorPaciente = null;
                     }
+                }
+            }
 
-                    String nombrePaciente = documento.getString("pacienteNombre");
-                    Long bpm = documento.getLong("bpm");
-                    Long anguloPostura = documento.getLong("anguloPostura");
-                    String movimiento = documento.getString("movimiento");
-                    Boolean enAlerta = documento.getBoolean("enAlerta");
-                    Double latitud = documento.getDouble("latitud");
-                    Double longitud = documento.getDouble("longitud");
-
-                    bpmTextView.setText(bpm != null ? String.valueOf(bpm) : "--");
-                    posturaTextView.setText(anguloPostura != null ? anguloPostura + "°" : "--");
-                    movimientoTextView.setText(movimiento != null ? movimiento : "--");
-
-                    boolean alertaActiva = Boolean.TRUE.equals(enAlerta);
-                    actualizarBannerEstado(alertaActiva);
-
-                    if (latitud != null && longitud != null && (latitud != 0.0 || longitud != 0.0)) {
-                        ultimaCoordenadaPaciente = new LatLng(latitud, longitud);
-                        coordenadasTextView.setText(String.format(Locale.getDefault(),
-                                "Lat: %.5f · Lon: %.5f", latitud, longitud));
-                        actualizarMarcadorMapa(ultimaCoordenadaPaciente,
-                                nombrePaciente != null ? nombrePaciente : "Paciente");
-                    } else {
-                        ultimaCoordenadaPaciente = null;
-                        coordenadasTextView.setText(R.string.medico_sin_gps);
-                        if (mapa != null) {
-                            mapa.clear();
-                            marcadorPaciente = null;
-                        }
-                    }
-                });
+            @Override
+            public void onError(@NonNull String mensaje) {
+                // Mantiene los últimos datos mostrados ante error de conexión
+            }
+        });
     }
 
     private void iniciarEscuchaAlertasGlobales() {
-        oyenteAlertasGlobales = baseDatos.collection("alertas")
-                .whereEqualTo("enAlerta", true)
-                .addSnapshotListener((snapshots, error) -> {
-                    if (!isAdded() || error != null || snapshots == null) return;
+        monitorizacionController.escucharAlertasGlobales(lectura -> {
+            if (!isAdded() || getContext() == null) return;
 
-                    for (DocumentChange cambio : snapshots.getDocumentChanges()) {
-                        if (cambio.getType() == DocumentChange.Type.ADDED ||
-                                cambio.getType() == DocumentChange.Type.MODIFIED) {
+            String nombre = lectura.getPacienteNombre() != null
+                    ? lectura.getPacienteNombre()
+                    : "Paciente";
 
-                            DocumentSnapshot doc = cambio.getDocument();
-                            Long marcaTiempo = doc.getLong("marcaTiempo");
+            // 1. Lanzar notificación nativa en el teléfono del médico
+            String titulo = "¡Alerta! " + nombre;
+            String cuerpo = String.format(Locale.getDefault(),
+                    "Pulso: %d BPM · Postura: %d° · Sin movimiento",
+                    lectura.getBpm(),
+                    lectura.getAnguloPostura());
+            ServicioMensajeriaFirebase.mostrarNotificacion(requireContext(), titulo, cuerpo);
 
-                            if (marcaTiempo != null && marcaTiempo > ultimaMarcaNotificada) {
-                                ultimaMarcaNotificada = marcaTiempo;
-
-                                String uidPaciente = doc.getId();
-                                String nombre = doc.getString("pacienteNombre");
-                                Long bpm = doc.getLong("bpm");
-                                Long angulo = doc.getLong("anguloPostura");
-
-                                // 1. Lanzar notificación nativa en el teléfono del médico
-                                String titulo = "¡Alerta! " + (nombre != null ? nombre : "Paciente");
-                                String cuerpo = String.format(Locale.getDefault(),
-                                        "Pulso: %d BPM · Postura: %d° · Sin movimiento",
-                                        bpm != null ? bpm : 0,
-                                        angulo != null ? angulo : 0);
-                                ServicioMensajeriaFirebase.mostrarNotificacion(requireContext(), titulo, cuerpo);
-
-                                // 2. Seleccionar automáticamente ese paciente en el Spinner
-                                int indice = listaUidsPacientes.indexOf(uidPaciente);
-                                if (indice >= 0) {
-                                    spinnerPacientes.setSelection(indice);
-                                }
-                            }
-                        }
-                    }
-                });
+            // 2. Seleccionar automáticamente ese paciente en el Spinner
+            int indice = listaUidsPacientes.indexOf(lectura.getPacienteId());
+            if (indice >= 0) {
+                spinnerPacientes.setSelection(indice);
+            }
+        });
     }
 
     private void actualizarMarcadorMapa(LatLng coordenada, String titulo) {
@@ -321,11 +306,8 @@ public class MedicoFragment extends Fragment implements OnMapReadyCallback {
 
     @Override
     public void onDestroyView() {
-        if (oyentePacienteActual != null) {
-            oyentePacienteActual.remove();
-        }
-        if (oyenteAlertasGlobales != null) {
-            oyenteAlertasGlobales.remove();
+        if (monitorizacionController != null) {
+            monitorizacionController.detenerTodosLosListeners();
         }
         super.onDestroyView();
     }

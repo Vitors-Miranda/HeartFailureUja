@@ -1,18 +1,24 @@
 package com.heartfailure;
 
+import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
+/**
+ * Servicio de mensajería Firebase (FCM) y utilidad centralizada para notificaciones locales.
+ */
 public class ServicioMensajeriaFirebase extends FirebaseMessagingService {
 
     public static final String ID_CANAL = "canal_alertas_medicas";
@@ -46,6 +52,9 @@ public class ServicioMensajeriaFirebase extends FirebaseMessagingService {
     public static void mostrarNotificacion(Context contexto, String titulo, String cuerpo) {
         NotificationManager gestorNotificaciones =
                 (NotificationManager) contexto.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (gestorNotificaciones == null) {
+            return;
+        }
 
         // Crear canal obligatorio en Android 8.0+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -56,6 +65,12 @@ public class ServicioMensajeriaFirebase extends FirebaseMessagingService {
             );
             canal.setDescription("Notificaciones urgentes cuando un paciente presenta anomalías");
             gestorNotificaciones.createNotificationChannel(canal);
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            return;
         }
 
         // Al tocar la notificación se abre la aplicación

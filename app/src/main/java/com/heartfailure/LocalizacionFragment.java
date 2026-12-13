@@ -1,4 +1,4 @@
-package com.heartfailure; // <-- CAMBIA ESTO POR EL PAQUETE DE TU APP
+package com.heartfailure;
 
 import android.Manifest;
 import android.content.Context;
@@ -29,6 +29,9 @@ import com.google.android.gms.maps.model.MarkerOptions;
 
 import java.util.Locale;
 
+/**
+ * Vista de geolocalización en tiempo real del paciente usando Google Maps y GPS.
+ */
 public class LocalizacionFragment extends Fragment implements OnMapReadyCallback {
 
     private static final int PETICION_UBICACION = 226;
@@ -104,6 +107,8 @@ public class LocalizacionFragment extends Fragment implements OnMapReadyCallback
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
             }, PETICION_UBICACION);
+        } else if (gestorUbicacion == null) {
+            estado.setText("Servicio de ubicación no disponible");
         } else if (!gestorUbicacion.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             estado.setText("Activa el GPS del dispositivo");
             startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
@@ -118,7 +123,7 @@ public class LocalizacionFragment extends Fragment implements OnMapReadyCallback
     }
 
     private void iniciarEscucha() {
-        if (mapa == null || !tienePermisoPreciso()) return;
+        if (mapa == null || gestorUbicacion == null || !tienePermisoPreciso()) return;
         if (!gestorUbicacion.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             estado.setText("GPS desactivado");
             return;
