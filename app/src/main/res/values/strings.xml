@@ -46,9 +46,9 @@
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
     <!-- InicioFragment -->
-    <string name="inicio_eyebrow">RESUMEN DEL PACIENTE</string>
+    <string name="inicio_eyebrow">RESUMEN</string>
     <string name="inicio_title">Inicio</string>
-    <string name="inicio_subtitle">Información de tu cuenta, sensor.</string>
+    <string name="inicio_subtitle">Información de tu cuenta</string>
     <string name="inicio_patient_loading_name">Cargando paciente...</string>
     <string name="inicio_patient_loading_email">usuario@correo.com</string>
     <string name="inicio_btn_logout">Cerrar sesión</string>
